@@ -2,7 +2,10 @@
   "schemaVersion": 1,
   "id": "redmist",
   "version": "${version}",
-  "name": "Red Mist",
+  "name": "The Red Mist",
+  "description": "Kali / Red Mist E.G.O. abilities for Fabric 1.21.1",
+  "authors": ["yvettesekel1960-jpg"],
+  "license": "MIT",
   "environment": "*",
   "entrypoints": {
     "main": ["com.example.redmist.RedMistMod"],

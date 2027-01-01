@@ -2,7 +2,13 @@ package com.example.redmist.ego;
 
 import com.example.redmist.net.EgoSyncPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 
 import java.util.Map;
 import java.util.UUID;
@@ -10,7 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class EgoManager {
     public static final float MAX_EGO = 100.0f;
-
     private static final Map<UUID, Float> EGO = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> ACTIVE = new ConcurrentHashMap<>();
 
@@ -24,46 +29,72 @@ public final class EgoManager {
         return ACTIVE.getOrDefault(player.getUuid(), false);
     }
 
-    public static void addEgo(ServerPlayerEntity player, float delta) {
-        if (isActive(player)) return;
-        float next = Math.max(0.0f, Math.min(MAX_EGO, getEgo(player) + delta));
+    public static void addEgo(ServerPlayerEntity player, float amount) {
+        if (isActive(player)) {
+            sync(player);
+            return;
+        }
+        float next = Math.max(0.0f, Math.min(MAX_EGO, getEgo(player) + amount));
         EGO.put(player.getUuid(), next);
         sync(player);
     }
 
     public static boolean tryToggleRedMist(ServerPlayerEntity player) {
-        boolean current = isActive(player);
-        if (!current) {
-            if (getEgo(player) < MAX_EGO) return false;
-            ACTIVE.put(player.getUuid(), true);
+        UUID id = player.getUuid();
+        if (isActive(player)) {
+            ACTIVE.put(id, false);
             sync(player);
             return true;
-        } else {
-            ACTIVE.put(player.getUuid(), false);
-            EGO.put(player.getUuid(), 0.0f);
-            sync(player);
+        }
+        if (getEgo(player) < MAX_EGO) {
             return false;
         }
+        ACTIVE.put(id, true);
+        player.getServerWorld().playSound(
+                null, player.getBlockPos(), SoundEvents.ENTITY_WITHER_SPAWN,
+                SoundCategory.PLAYERS, 0.7f, 0.65f
+        );
+        sync(player);
+        return true;
     }
 
     public static void tick(ServerPlayerEntity player) {
-        if (!isActive(player)) return;
-        float next = getEgo(player) - 0.15f;
-        if (next <= 0.0f) {
-            ACTIVE.put(player.getUuid(), false);
-            EGO.put(player.getUuid(), 0.0f);
-        } else {
-            EGO.put(player.getUuid(), next);
+        UUID id = player.getUuid();
+        if (!isActive(player)) {
+            return;
         }
-        sync(player);
-    }
+        float next = getEgo(player) - 0.12f; // ~41 сек работы
+        if (next <= 0.0f) {
+            EGO.put(id, 0.0f);
+            ACTIVE.put(id, false);
+            sync(player);
+            return;
+        }
+        EGO.put(id, next);
 
-    public static void sync(ServerPlayerEntity player) {
-        ServerPlayNetworking.send(player, new EgoSyncPayload(getEgo(player), isActive(player)));
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 30, 2, true, false));
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 30, 1, true, false));
+        player.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 30, 1, true, false));
+
+        if (player.age % 4 == 0 && player.getWorld() instanceof ServerWorld sw) {
+            sw.spawnParticles(
+                    ParticleTypes.CRIMSON_SPORE,
+                    player.getX(), player.getY() + 1.0, player.getZ(),
+                    8, 0.45, 0.7, 0.45, 0.02
+            );
+        }
+
+        if (player.age % 5 == 0) {
+            sync(player);
+        }
     }
 
     public static void clear(UUID uuid) {
         EGO.remove(uuid);
         ACTIVE.remove(uuid);
+    }
+
+    public static void sync(ServerPlayerEntity player) {
+        ServerPlayNetworking.send(player, new EgoSyncPayload(getEgo(player), isActive(player)));
     }
 }

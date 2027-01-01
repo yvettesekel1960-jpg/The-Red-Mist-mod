@@ -2,11 +2,11 @@ package com.example.redmist.item;
 
 import com.example.redmist.RedMistMod;
 import com.example.redmist.ability.RedMistAbilities;
-import com.example.redmist.ego.EgoManager;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroups;
+import net.minecraft.item.ItemStack;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.ToolMaterials;
 import net.minecraft.registry.Registries;
@@ -50,8 +50,8 @@ public final class ModItems {
         }
 
         @Override
-        public TypedActionResult<net.minecraft.item.ItemStack> use(World world, PlayerEntity user, Hand hand) {
-            net.minecraft.item.ItemStack stack = user.getStackInHand(hand);
+        public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+            ItemStack stack = user.getStackInHand(hand);
             if (!world.isClient && user instanceof ServerPlayerEntity sp) {
                 if (user.isSneaking()) {
                     RedMistAbilities.greatSplitHorizontal(sp);
@@ -59,9 +59,6 @@ public final class ModItems {
                     RedMistAbilities.verticalSplit(sp);
                 } else {
                     RedMistAbilities.onrush(sp);
-                }
-                if (EgoManager.isActive(sp)) {
-                    EgoManager.addEgo(sp, 0.0f);
                 }
                 user.getItemCooldownManager().set(this, 25);
             }
