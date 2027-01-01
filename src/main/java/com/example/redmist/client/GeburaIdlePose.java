@@ -3,7 +3,9 @@ package com.example.redmist.client;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Identifier;
 
 public final class GeburaIdlePose {
@@ -28,14 +30,12 @@ public final class GeburaIdlePose {
         new Keyframe(3.75f, 0.00f, 0.00f, 0.00f)
     };
 
-    // Правая рука поднята вверх/назад к плечу (без перескока через +-PI)
     private static final Keyframe[] RIGHTARM_ROT = {
         new Keyframe(0.0f, -2.55f, -0.35f, -0.18f),
         new Keyframe(1.88f, -2.62f, -0.32f, -0.14f),
         new Keyframe(3.75f, -2.55f, -0.35f, -0.18f)
     };
 
-    // Левая рука слегка отведена и опущена
     private static final Keyframe[] LEFTARM_ROT = {
         new Keyframe(0.0f, 0.14f, 0.22f, 0.18f),
         new Keyframe(1.88f, 0.10f, 0.24f, 0.22f),
@@ -61,13 +61,28 @@ public final class GeburaIdlePose {
         return !stack.isEmpty() && MIMICRY_ID.equals(Registries.ITEM.getId(stack.getItem()));
     }
 
-    public static boolean shouldApply(AbstractClientPlayerEntity player) {
-        if (!isHoldingMimicry(player)) return false;
+    public static boolean isHoldingSword(AbstractClientPlayerEntity player) {
+        ItemStack stack = player.getMainHandStack();
+        if (stack.isEmpty()) return false;
+        return isHoldingMimicry(player)
+            || stack.isIn(ItemTags.SWORDS)
+            || stack.getItem() instanceof SwordItem;
+    }
+
+    private static boolean isStandingStill(AbstractClientPlayerEntity player) {
         if (!player.isOnGround() || player.isSleeping() || player.hasVehicle() || player.isUsingItem()) return false;
         if (player.handSwingTicks > 0) return false;
         double vx = player.getVelocity().x;
         double vz = player.getVelocity().z;
         return (vx * vx + vz * vz) < 1.0e-4;
+    }
+
+    public static boolean shouldSuppressVanillaIdle(AbstractClientPlayerEntity player) {
+        return isHoldingSword(player) && isStandingStill(player);
+    }
+
+    public static boolean shouldApply(AbstractClientPlayerEntity player) {
+        return isHoldingMimicry(player) && isStandingStill(player);
     }
 
     private static float[] sample(Keyframe[] keys, float t) {
@@ -90,7 +105,7 @@ public final class GeburaIdlePose {
         return new float[]{last.x, last.y, last.z};
     }
 
-    public static void apply(
+    public static boolean apply(
             AbstractClientPlayerEntity player,
             float tickDelta,
             ModelPart head,
@@ -100,18 +115,18 @@ public final class GeburaIdlePose {
             ModelPart rightLeg,
             ModelPart leftLeg
     ) {
-        if (!shouldApply(player)) return;
+        if (!shouldApply(player)) return false;
         float t = ((player.age + tickDelta) * 0.05f) % LENGTH_SECONDS;
 
         float[] headRot = sample(HEAD_ROT, t);
-        head.pitch += headRot[0];
+        head.pitch = headRot[0];
         head.yaw += headRot[1];
-        head.roll += headRot[2];
+        head.roll = headRot[2];
 
         float[] bodyRot = sample(BODY_ROT, t);
-        body.pitch += bodyRot[0];
-        body.yaw += bodyRot[1];
-        body.roll += bodyRot[2];
+        body.pitch = bodyRot[0];
+        body.yaw = bodyRot[1];
+        body.roll = bodyRot[2];
 
         float[] rArmRot = sample(RIGHTARM_ROT, t);
         rightArm.pitch = rArmRot[0];
@@ -132,5 +147,6 @@ public final class GeburaIdlePose {
         leftLeg.pitch = lLegRot[0];
         leftLeg.yaw = lLegRot[1];
         leftLeg.roll = lLegRot[2];
+        return true;
     }
 }
