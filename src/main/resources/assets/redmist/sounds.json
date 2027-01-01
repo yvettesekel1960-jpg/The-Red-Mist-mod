@@ -1,0 +1,10 @@
+{
+  "ego_theme": {
+    "sounds": [
+      {
+        "name": "redmist:ego_theme",
+        "stream": true
+      }
+    ]
+  }
+}

@@ -63,7 +63,7 @@ public final class EgoManager {
         if (!isActive(player)) {
             return;
         }
-        float next = getEgo(player) - 0.12f; // ~41 сек работы
+        float next = getEgo(player) - (100.0f / 1200.0f); // ~60 сек работы
         if (next <= 0.0f) {
             EGO.put(id, 0.0f);
             ACTIVE.put(id, false);

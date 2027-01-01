@@ -10,6 +10,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public class RedMistClient implements ClientModInitializer {
@@ -17,6 +22,9 @@ public class RedMistClient implements ClientModInitializer {
     public static boolean clientActive = false;
 
     private static KeyBinding toggleEgoKey;
+    private static final SoundEvent EGO_THEME_EVENT =
+            SoundEvent.of(Identifier.of(RedMistMod.MOD_ID, "ego_theme"));
+    private static SoundInstance activeThemeInstance = null;
 
     @Override
     public void onInitializeClient() {
@@ -29,8 +37,21 @@ public class RedMistClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(EgoSyncPayload.ID, (payload, context) ->
                 context.client().execute(() -> {
+                    boolean wasActive = clientActive;
                     clientEgo = payload.ego();
                     clientActive = payload.active();
+                    if (clientActive && !wasActive) {
+                        stopEgoMusic(context.client());
+                        activeThemeInstance = new PositionedSoundInstance(
+                                EGO_THEME_EVENT.getId(), SoundCategory.RECORDS,
+                                0.85f, 1.0f, SoundInstance.createRandom(),
+                                false, 0, SoundInstance.AttenuationType.NONE,
+                                0.0, 0.0, 0.0, true
+                        );
+                        context.client().getSoundManager().play(activeThemeInstance);
+                    } else if (!clientActive && wasActive) {
+                        stopEgoMusic(context.client());
+                    }
                 })
         );
 
@@ -64,5 +85,12 @@ public class RedMistClient implements ClientModInitializer {
         int fillH = Math.round(h * ratio);
         int fillColor = clientActive ? 0xFFFF2A2A : 0xFFB81414;
         ctx.fill(x, y + (h - fillH), x + w, y + h, fillColor);
+    }
+
+    private static void stopEgoMusic(MinecraftClient client) {
+        if (activeThemeInstance != null) {
+            client.getSoundManager().stop(activeThemeInstance);
+            activeThemeInstance = null;
+        }
     }
 }
