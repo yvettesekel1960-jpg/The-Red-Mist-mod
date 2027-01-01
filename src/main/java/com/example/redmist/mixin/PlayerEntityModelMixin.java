@@ -39,7 +39,7 @@ public abstract class PlayerEntityModelMixin<T extends LivingEntity> extends Bip
             return;
         }
         float tickDelta = animationProgress - player.age;
-        boolean applied = GeburaIdlePose.apply(
+        GeburaIdlePose.apply(
                 player,
                 tickDelta,
                 this.head,
@@ -49,12 +49,6 @@ public abstract class PlayerEntityModelMixin<T extends LivingEntity> extends Bip
                 this.rightLeg,
                 this.leftLeg
         );
-        if (!applied && GeburaIdlePose.shouldSuppressVanillaIdle(player)) {
-            this.head.pitch = 0.0f;
-            this.head.roll = 0.0f;
-            this.body.pitch = 0.0f;
-            this.body.roll = 0.0f;
-        }
         this.hat.copyTransform(this.head);
         this.jacket.copyTransform(this.body);
         this.rightSleeve.copyTransform(this.rightArm);
