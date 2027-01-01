@@ -4,17 +4,26 @@
   "version": "${version}",
   "name": "The Red Mist",
   "description": "Kali / Red Mist E.G.O. abilities for Fabric 1.21.1",
-  "authors": ["yvettesekel1960-jpg"],
+  "authors": [
+    "yvettesekel1960-jpg"
+  ],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.example.redmist.RedMistMod"],
-    "client": ["com.example.redmist.RedMistClient"]
+    "main": [
+      "com.example.redmist.RedMistMod"
+    ],
+    "client": [
+      "com.example.redmist.RedMistClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.16.9",
     "minecraft": "~1.21.1",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "mixins": [
+    "redmist.mixins.json"
+  ]
 }
