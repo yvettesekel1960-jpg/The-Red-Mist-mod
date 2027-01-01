@@ -31,9 +31,9 @@ public final class GeburaIdlePose {
     };
 
     private static final Keyframe[] RIGHTARM_ROT = {
-        new Keyframe(0.0f, -1.65f, -1.25f, 0.75f),
-        new Keyframe(1.88f, -1.70f, -1.22f, 0.79f),
-        new Keyframe(3.75f, -1.65f, -1.25f, 0.75f)
+        new Keyframe(0.0f, -2.55f, -0.35f, -0.18f),
+        new Keyframe(1.88f, -2.62f, -0.32f, -0.14f),
+        new Keyframe(3.75f, -2.55f, -0.35f, -0.18f)
     };
 
     private static final Keyframe[] LEFTARM_ROT = {
