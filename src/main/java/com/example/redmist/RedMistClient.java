@@ -6,6 +6,20 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
@@ -78,6 +92,7 @@ public class RedMistClient implements ClientModInitializer {
         });
 
         HudRenderCallback.EVENT.register(this::renderEgoBar);
+        WorldRenderEvents.AFTER_ENTITIES.register(this::renderEgoAura);
     }
 
     private void renderEgoBar(DrawContext ctx, net.minecraft.client.render.RenderTickCounter tickCounter) {
@@ -131,6 +146,100 @@ public class RedMistClient implements ClientModInitializer {
             int ty = y + h - (h * i / 4);
             ctx.fill(x + 2, ty, x + w - 2, ty + 1, 0x33FFFFFF);
         }
+    }
+
+    private void renderEgoAura(WorldRenderContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!clientActive || client.world == null || client.player == null) {
+            return;
+        }
+
+        Vec3d camPos = context.camera().getPos();
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) {
+            return;
+        }
+
+        float tickDelta = context.tickCounter().getTickDelta(true);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+
+        for (PlayerEntity player : client.world.getPlayers()) {
+            boolean isSelf = player == client.player;
+            if (!isSelf && player.squaredDistanceTo(camPos) > 64 * 64) {
+                continue;
+            }
+            if (isSelf && client.options.getPerspective().isFirstPerson()) {
+                continue;
+            }
+
+            double px = player.prevX + (player.getX() - player.prevX) * tickDelta;
+            double py = player.prevY + (player.getY() - player.prevY) * tickDelta;
+            double pz = player.prevZ + (player.getZ() - player.prevZ) * tickDelta;
+
+            matrices.push();
+            matrices.translate(px - camPos.x, py - camPos.y + 1.05, pz - camPos.z);
+
+            // Поворот лицом к камере, чтобы рваные языки ауры не сплющивались сбоку
+            float yaw = -context.camera().getYaw();
+            float pitch = context.camera().getPitch();
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
+            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
+
+            Matrix4f mat = matrices.peek().getPositionMatrix();
+            float time = (player.age + tickDelta) * 0.14f;
+
+            // 1. Внешнее багровое свечение
+            drawAuraLob(mat, 0.0f, 0.05f, 1.45f, 1.85f, time, 0x88FF1638, 0x005A0410);
+            // 2. Плотные рваные крылья/языки по бокам и за спиной
+            drawAuraLob(mat, -0.55f, 0.15f, 0.95f, 1.35f, time + 1.2f, 0xCCF2112B, 0x223B030A);
+            drawAuraLob(mat,  0.55f, 0.15f, 0.95f, 1.35f, time + 2.4f, 0xCCF2112B, 0x223B030A);
+            drawAuraLob(mat, -0.25f, 0.55f, 0.85f, 1.05f, time + 0.7f, 0xB8FF2442, 0x0047040E);
+            drawAuraLob(mat,  0.30f, 0.45f, 0.80f, 1.00f, time + 3.1f, 0xB8FF2442, 0x0047040E);
+            // 3. Тёмные прорези/разрывы как на референсе Red Mist
+            drawAuraLob(mat, -0.42f, 0.25f, 0.42f, 0.62f, time + 4.0f, 0xB0190307, 0x00190307);
+            drawAuraLob(mat,  0.48f, -0.10f, 0.36f, 0.55f, time + 5.1f, 0xA8190307, 0x00190307);
+
+            matrices.pop();
+        }
+
+        RenderSystem.depthMask(true);
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+    }
+
+    private static void drawAuraLob(
+            Matrix4f mat,
+            float cx,
+            float cy,
+            float rx,
+            float ry,
+            float phase,
+            int innerArgb,
+            int outerArgb
+    ) {
+        int segments = 14;
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
+
+        float pulse = 1.0f + 0.08f * (float) Math.sin(phase * 1.7f);
+        buffer.vertex(mat, cx, cy, -0.15f).color(innerArgb);
+
+        for (int i = 0; i <= segments; i++) {
+            double angle = (Math.PI * 2.0 * i) / segments;
+            float jagged = 0.72f + 0.38f * (float) Math.sin(angle * 3.0 + phase)
+                    + 0.18f * (float) Math.cos(angle * 5.0 - phase * 1.3f);
+            float x = cx + (float) Math.cos(angle) * rx * pulse * jagged;
+            float y = cy + (float) Math.sin(angle) * ry * pulse * jagged;
+            float z = -0.18f - 0.12f * (float) Math.sin(angle * 2.0 + phase);
+            buffer.vertex(mat, x, y, z).color(outerArgb);
+        }
+
+        BufferRenderer.drawWithGlobalProgram(buffer.end());
     }
 
     private static void stopEgoMusic(MinecraftClient client) {
