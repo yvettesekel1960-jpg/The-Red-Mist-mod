@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -163,7 +164,7 @@ public class RedMistClient implements ClientModInitializer {
         float tickDelta = context.tickCounter().getTickDelta(true);
 
         RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        RenderSystem.blendFunc(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE);
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -182,64 +183,82 @@ public class RedMistClient implements ClientModInitializer {
             double pz = player.prevZ + (player.getZ() - player.prevZ) * tickDelta;
 
             matrices.push();
-            matrices.translate(px - camPos.x, py - camPos.y + 1.05, pz - camPos.z);
+            matrices.translate(px - camPos.x, py - camPos.y, pz - camPos.z);
 
-            // Поворот лицом к камере, чтобы рваные языки ауры не сплющивались сбоку
-            float yaw = -context.camera().getYaw();
-            float pitch = context.camera().getPitch();
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(yaw));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(pitch));
-
+            float time = (player.age + tickDelta) * 0.16f;
             Matrix4f mat = matrices.peek().getPositionMatrix();
-            float time = (player.age + tickDelta) * 0.14f;
 
-            // 1. Внешнее багровое свечение
-            drawAuraLob(mat, 0.0f, 0.05f, 1.45f, 1.85f, time, 0x88FF1638, 0x005A0410);
-            // 2. Плотные рваные крылья/языки по бокам и за спиной
-            drawAuraLob(mat, -0.55f, 0.15f, 0.95f, 1.35f, time + 1.2f, 0xCCF2112B, 0x223B030A);
-            drawAuraLob(mat,  0.55f, 0.15f, 0.95f, 1.35f, time + 2.4f, 0xCCF2112B, 0x223B030A);
-            drawAuraLob(mat, -0.25f, 0.55f, 0.85f, 1.05f, time + 0.7f, 0xB8FF2442, 0x0047040E);
-            drawAuraLob(mat,  0.30f, 0.45f, 0.80f, 1.00f, time + 3.1f, 0xB8FF2442, 0x0047040E);
-            // 3. Тёмные прорези/разрывы как на референсе Red Mist
-            drawAuraLob(mat, -0.42f, 0.25f, 0.42f, 0.62f, time + 4.0f, 0xB0190307, 0x00190307);
-            drawAuraLob(mat,  0.48f, -0.10f, 0.36f, 0.55f, time + 5.1f, 0xA8190307, 0x00190307);
+            // 1. Внутренние языки ауры — плотные, поднимаются от ног до уровня головы/выше
+            drawRisingFlameRing(mat, 14, 0.56f, 0.34f, 2.35f, time, 0xCCFF1430, 0x00520410);
+            // 2. Внешние рваные струи как у Хакари — шире у основания, уходят вверх и закручиваются
+            drawRisingFlameRing(mat, 18, 0.92f, 0.62f, 2.95f, time * 1.25f + 1.7f, 0x78E60E2A, 0x002B0208);
+            // 3. Тёмно-багровые разрывы в нижней трети для контраста силуэта
+            drawRisingFlameRing(mat, 10, 0.66f, 0.50f, 1.35f, -time * 0.7f, 0x441B0207, 0x001B0207);
 
             matrices.pop();
         }
 
+        RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(true);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }
 
-    private static void drawAuraLob(
+    private static void drawRisingFlameRing(
             Matrix4f mat,
-            float cx,
-            float cy,
-            float rx,
-            float ry,
+            int blades,
+            float baseRadius,
+            float topRadius,
+            float height,
             float phase,
-            int innerArgb,
-            int outerArgb
+            int bottomArgb,
+            int topArgb
     ) {
-        int segments = 14;
         Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder buffer = tessellator.begin(VertexFormat.DrawMode.TRIANGLE_FAN, VertexFormats.POSITION_COLOR);
+        BufferBuilder buffer = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        float pulse = 1.0f + 0.08f * (float) Math.sin(phase * 1.7f);
-        buffer.vertex(mat, cx, cy, -0.15f).color(innerArgb);
+        for (int i = 0; i < blades; i++) {
+            float cycle = ((phase * 0.35f) + (i * 0.37f)) % 1.0f;
+            if (cycle < 0.0f) {
+                cycle += 1.0f;
+            }
 
-        for (int i = 0; i <= segments; i++) {
-            double angle = (Math.PI * 2.0 * i) / segments;
-            float jagged = 0.72f + 0.38f * (float) Math.sin(angle * 3.0 + phase)
-                    + 0.18f * (float) Math.cos(angle * 5.0 - phase * 1.3f);
-            float x = cx + (float) Math.cos(angle) * rx * pulse * jagged;
-            float y = cy + (float) Math.sin(angle) * ry * pulse * jagged;
-            float z = -0.18f - 0.12f * (float) Math.sin(angle * 2.0 + phase);
-            buffer.vertex(mat, x, y, z).color(outerArgb);
+            double angle = (Math.PI * 2.0 * i) / blades + phase * 0.22;
+            float halfWidth = 0.14f + 0.09f * (float) Math.sin(phase + i * 1.9f);
+
+            float y0 = cycle * 0.35f;
+            float y1 = y0 + height * (0.65f + 0.35f * (float) Math.sin(i * 2.3f + phase));
+
+            float r0 = baseRadius * (0.88f + 0.18f * (float) Math.cos(phase * 1.4f + i));
+            float r1 = topRadius * (0.75f + 0.45f * (float) Math.sin(phase * 1.9f + i * 1.3f));
+
+            float cos = (float) Math.cos(angle);
+            float sin = (float) Math.sin(angle);
+            float tx = -sin * halfWidth;
+            float tz = cos * halfWidth;
+
+            float x0 = cos * r0;
+            float z0 = sin * r0;
+            float x1 = cos * r1;
+            float z1 = sin * r1;
+
+            // Плавное затухание к концу цикла подъёма
+            float lifeFade = (float) Math.sin(cycle * Math.PI);
+            int botCol = scaleAlpha(bottomArgb, 0.55f + 0.45f * lifeFade);
+
+            buffer.vertex(mat, x0 - tx, y0, z0 - tz).color(botCol);
+            buffer.vertex(mat, x0 + tx, y0, z0 + tz).color(botCol);
+            buffer.vertex(mat, x1 + tx * 0.35f, y1, z1 + tz * 0.35f).color(topArgb);
+            buffer.vertex(mat, x1 - tx * 0.35f, y1, z1 - tz * 0.35f).color(topArgb);
         }
 
         BufferRenderer.drawWithGlobalProgram(buffer.end());
+    }
+
+    private static int scaleAlpha(int argb, float factor) {
+        int a = (argb >>> 24) & 0xFF;
+        int na = Math.max(0, Math.min(255, Math.round(a * factor)));
+        return (na << 24) | (argb & 0x00FFFFFF);
     }
 
     private static void stopEgoMusic(MinecraftClient client) {
