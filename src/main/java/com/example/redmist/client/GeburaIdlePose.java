@@ -13,70 +13,45 @@ public final class GeburaIdlePose {
     private record Keyframe(float time, float x, float y, float z) {}
 
     private static final Keyframe[] HEAD_ROT = {
-        new Keyframe(0.0f, 0.00000f, 0.00000f, 0.00000f),
-        new Keyframe(0.75f, -0.05236f, 0.00000f, 0.00000f),
-        new Keyframe(1.75f, 0.00000f, 0.00000f, 0.00000f),
-        new Keyframe(2.75f, -0.05236f, 0.00000f, 0.00000f),
-        new Keyframe(3.75f, 0.00000f, 0.00000f, 0.00000f)
+        new Keyframe(0.0f, 0.00f, 0.00f, 0.00f),
+        new Keyframe(0.95f, -0.05f, 0.00f, 0.00f),
+        new Keyframe(1.88f, 0.00f, 0.00f, 0.00f),
+        new Keyframe(2.82f, -0.05f, 0.00f, 0.00f),
+        new Keyframe(3.75f, 0.00f, 0.00f, 0.00f)
     };
+
     private static final Keyframe[] BODY_ROT = {
-        new Keyframe(0.0f, 0.00000f, 0.00000f, 0.00000f),
-        new Keyframe(0.75f, -0.01745f, 0.00000f, 0.00000f),
-        new Keyframe(1.75f, 0.00000f, 0.00000f, 0.00000f),
-        new Keyframe(2.75f, -0.01745f, 0.00000f, 0.00000f),
-        new Keyframe(3.75f, 0.00000f, 0.00000f, 0.00000f)
+        new Keyframe(0.0f, 0.00f, 0.00f, 0.00f),
+        new Keyframe(0.95f, -0.02f, 0.04f, 0.00f),
+        new Keyframe(1.88f, 0.00f, 0.00f, 0.00f),
+        new Keyframe(2.82f, -0.02f, 0.04f, 0.00f),
+        new Keyframe(3.75f, 0.00f, 0.00f, 0.00f)
     };
-    private static final Keyframe[] BODY_POS = {
-        new Keyframe(0.0f, 0.00000f, 0.00000f, 0.00000f),
-        new Keyframe(0.75f, 0.00000f, -0.00625f, 0.00000f),
-        new Keyframe(1.75f, 0.00000f, 0.00000f, 0.00000f),
-        new Keyframe(2.75f, 0.00000f, -0.00625f, 0.00000f),
-        new Keyframe(3.75f, 0.00000f, 0.00000f, 0.00000f)
-    };
-    private static final Keyframe[] LEFTARM_ROT = {
-        new Keyframe(0.0f, 0.08105f, 0.47185f, 0.24240f),
-        new Keyframe(0.75f, 0.02869f, 0.47185f, 0.24240f),
-        new Keyframe(1.75f, 0.08105f, 0.47185f, 0.24240f),
-        new Keyframe(2.75f, 0.02869f, 0.47185f, 0.24240f),
-        new Keyframe(3.75f, 0.08105f, 0.47185f, 0.24240f)
-    };
-    private static final Keyframe[] LEFTARM_POS = {
-        new Keyframe(0.0f, -0.02500f, -0.03750f, 0.00000f),
-        new Keyframe(1.75f, -0.02500f, -0.03750f, 0.00000f),
-        new Keyframe(3.75f, -0.02500f, -0.03750f, 0.00000f)
-    };
+
+    // Правая рука поднята вверх/назад к плечу (без перескока через +-PI)
     private static final Keyframe[] RIGHTARM_ROT = {
-        new Keyframe(0.0f, -3.12263f, -1.26568f, 0.11270f),
-        new Keyframe(0.75f, 3.10514f, -1.26553f, 0.17079f),
-        new Keyframe(1.75f, -3.12263f, -1.26568f, 0.11270f),
-        new Keyframe(2.75f, 3.10514f, -1.26553f, 0.17079f),
-        new Keyframe(3.75f, -3.12263f, -1.26568f, 0.11270f)
+        new Keyframe(0.0f, -2.55f, -0.35f, -0.18f),
+        new Keyframe(1.88f, -2.62f, -0.32f, -0.14f),
+        new Keyframe(3.75f, -2.55f, -0.35f, -0.18f)
     };
-    private static final Keyframe[] RIGHTARM_POS = {
-        new Keyframe(0.0f, 0.12500f, -0.25000f, 0.00000f),
-        new Keyframe(1.75f, 0.12500f, -0.25000f, 0.00000f),
-        new Keyframe(3.75f, 0.12500f, -0.25000f, 0.00000f)
+
+    // Левая рука слегка отведена и опущена
+    private static final Keyframe[] LEFTARM_ROT = {
+        new Keyframe(0.0f, 0.14f, 0.22f, 0.18f),
+        new Keyframe(1.88f, 0.10f, 0.24f, 0.22f),
+        new Keyframe(3.75f, 0.14f, 0.22f, 0.18f)
     };
-    private static final Keyframe[] LEFTLEG_ROT = {
-        new Keyframe(0.0f, 0.00000f, 0.43633f, 0.00000f),
-        new Keyframe(0.75f, 0.00000f, 0.39270f, 0.00000f),
-        new Keyframe(1.75f, 0.00000f, 0.43633f, 0.00000f),
-        new Keyframe(2.75f, 0.00000f, 0.39270f, 0.00000f),
-        new Keyframe(3.75f, 0.00000f, 0.43633f, 0.00000f)
-    };
+
     private static final Keyframe[] RIGHTLEG_ROT = {
-        new Keyframe(0.0f, 0.00000f, -0.26180f, 0.00000f),
-        new Keyframe(0.75f, 0.00000f, -0.21817f, 0.00000f),
-        new Keyframe(1.75f, 0.00000f, -0.26180f, 0.00000f),
-        new Keyframe(2.75f, 0.00000f, -0.21817f, 0.00000f),
-        new Keyframe(3.75f, 0.00000f, -0.26180f, 0.00000f)
+        new Keyframe(0.0f, 0.00f, -0.16f, 0.00f),
+        new Keyframe(1.88f, 0.00f, -0.14f, 0.00f),
+        new Keyframe(3.75f, 0.00f, -0.16f, 0.00f)
     };
-    private static final Keyframe[] HANDLE_ROT = {
-        new Keyframe(0.0f, 0.08727f, 0.00000f, 0.00000f),
-        new Keyframe(0.75f, 0.13090f, 0.00000f, 0.00000f),
-        new Keyframe(1.75f, 0.08727f, 0.00000f, 0.00000f),
-        new Keyframe(2.75f, 0.13090f, 0.00000f, 0.00000f),
-        new Keyframe(3.75f, 0.08727f, 0.00000f, 0.00000f)
+
+    private static final Keyframe[] LEFTLEG_ROT = {
+        new Keyframe(0.0f, 0.00f, 0.22f, 0.00f),
+        new Keyframe(1.88f, 0.00f, 0.20f, 0.00f),
+        new Keyframe(3.75f, 0.00f, 0.22f, 0.00f)
     };
 
     private GeburaIdlePose() {}
