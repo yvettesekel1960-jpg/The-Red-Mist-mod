@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.particle.DustParticleEffect;
+import org.joml.Vector3f;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -78,7 +79,7 @@ public final class EgoManager {
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 30, 1, true, false));
 
         if (player.age % 2 == 0 && player.getWorld() instanceof ServerWorld sw) {
-            DustParticleEffect aura = new DustParticleEffect(0xFF1E24, 1.45f);
+            DustParticleEffect aura = new DustParticleEffect(new Vector3f(1.0f, 0.118f, 0.141f), 1.45f);
             double baseAngle = player.age * 0.28;
             for (int i = 0; i < 6; i++) {
                 double angle = baseAngle + (Math.PI * 2.0 * i / 6.0);

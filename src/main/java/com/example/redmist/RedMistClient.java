@@ -11,6 +11,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.particle.DustParticleEffect;
+import org.joml.Vector3f;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
@@ -64,7 +65,7 @@ public class RedMistClient implements ClientModInitializer {
                 }
             }
             if (clientActive && client.player != null && client.world != null && client.player.age % 2 == 0) {
-                DustParticleEffect aura = new DustParticleEffect(0xFF1E24, 1.35f);
+                DustParticleEffect aura = new DustParticleEffect(new Vector3f(1.0f, 0.118f, 0.141f), 1.35f);
                 double angle = client.player.age * 0.35;
                 double x = client.player.getX() + Math.cos(angle) * 0.75;
                 double z = client.player.getZ() + Math.sin(angle) * 0.75;
