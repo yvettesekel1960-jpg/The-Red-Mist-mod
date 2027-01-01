@@ -4,6 +4,7 @@ import com.example.redmist.net.EgoSyncPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.particle.DustParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -76,12 +77,24 @@ public final class EgoManager {
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 30, 1, true, false));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 30, 1, true, false));
 
-        if (player.age % 4 == 0 && player.getWorld() instanceof ServerWorld sw) {
-            sw.spawnParticles(
-                    ParticleTypes.CRIMSON_SPORE,
-                    player.getX(), player.getY() + 1.0, player.getZ(),
-                    8, 0.45, 0.7, 0.45, 0.02
-            );
+        if (player.age % 2 == 0 && player.getWorld() instanceof ServerWorld sw) {
+            DustParticleEffect aura = new DustParticleEffect(0xFF1E24, 1.45f);
+            double baseAngle = player.age * 0.28;
+            for (int i = 0; i < 6; i++) {
+                double angle = baseAngle + (Math.PI * 2.0 * i / 6.0);
+                double radius = 0.85;
+                double px = player.getX() + Math.cos(angle) * radius;
+                double pz = player.getZ() + Math.sin(angle) * radius;
+                double py = player.getY() + 0.35 + ((i % 3) * 0.55);
+                sw.spawnParticles(aura, px, py, pz, 1, 0.0, 0.04, 0.0, 0.0);
+            }
+            if (player.age % 4 == 0) {
+                sw.spawnParticles(
+                        ParticleTypes.CRIMSON_SPORE,
+                        player.getX(), player.getY() + 1.0, player.getZ(),
+                        10, 0.55, 0.75, 0.55, 0.02
+                );
+            }
         }
 
         if (player.age % 5 == 0) {

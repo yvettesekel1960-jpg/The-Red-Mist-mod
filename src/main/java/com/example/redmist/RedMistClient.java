@@ -10,6 +10,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.particle.DustParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.sound.SoundCategory;
@@ -61,6 +63,17 @@ public class RedMistClient implements ClientModInitializer {
                     client.getNetworkHandler().sendChatCommand("redmist toggle");
                 }
             }
+            if (clientActive && client.player != null && client.world != null && client.player.age % 2 == 0) {
+                DustParticleEffect aura = new DustParticleEffect(0xFF1E24, 1.35f);
+                double angle = client.player.age * 0.35;
+                double x = client.player.getX() + Math.cos(angle) * 0.75;
+                double z = client.player.getZ() + Math.sin(angle) * 0.75;
+                double y = client.player.getY() + 0.9 + Math.sin(client.player.age * 0.2) * 0.45;
+                client.world.addParticle(aura, x, y, z, 0.0, 0.03, 0.0);
+                if (client.player.age % 6 == 0) {
+                    client.world.addParticle(ParticleTypes.CRIMSON_SPORE, x, y + 0.2, z, 0.0, 0.02, 0.0);
+                }
+            }
         });
 
         HudRenderCallback.EVENT.register(this::renderEgoBar);
@@ -74,6 +87,18 @@ public class RedMistClient implements ClientModInitializer {
 
         int sw = ctx.getScaledWindowWidth();
         int sh = ctx.getScaledWindowHeight();
+
+        // Лёгкая красная аура по краям экрана во время E.G.O.
+        if (clientActive) {
+            float pulse = 0.5f + 0.5f * (float) Math.sin(client.player.age * 0.18f);
+            int edgeAlpha = (int) (26 + pulse * 24);
+            int edgeColor = (edgeAlpha << 24) | 0xD91E2A;
+            int border = 14;
+            ctx.fill(0, 0, sw, border, edgeColor);
+            ctx.fill(0, sh - border, sw, sh, edgeColor);
+            ctx.fill(0, border, border, sh - border, edgeColor);
+            ctx.fill(sw - border, border, sw, sh - border, edgeColor);
+        }
 
         // Ширина как у слота (16px), высота компактная вертикальная (58px)
         int w = 16;
