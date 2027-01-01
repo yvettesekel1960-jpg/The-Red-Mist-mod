@@ -72,19 +72,39 @@ public class RedMistClient implements ClientModInitializer {
             return;
         }
 
-        int x = 12;
-        int y = (ctx.getScaledWindowHeight() - 140) / 2;
-        int w = 14;
-        int h = 140;
+        int sw = ctx.getScaledWindowWidth();
+        int sh = ctx.getScaledWindowHeight();
 
-        // Тёмная рамка + тёмно-бордовый фон шкалы (как на скриншоте)
-        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF09090B);
-        ctx.fill(x, y, x + w, y + h, 0xFF3A0909);
+        // Ширина как у слота (16px), высота компактная вертикальная (58px)
+        int w = 16;
+        int h = 58;
+        int x = sw / 2 + 96;
+        int y = sh - h - 22;
+
+        // Рамка в духе слота инвентаря
+        ctx.fill(x - 2, y - 2, x + w + 2, y + h + 2, 0xFF1A1A1D);
+        ctx.fill(x - 1, y - 1, x + w + 1, y + h + 1, clientActive ? 0xFF9E1B24 : 0xFF555555);
+        ctx.fill(x, y, x + w, y + h, 0xFF2B0B0E);
+
+        // Внутренняя тень слота
+        ctx.fill(x, y, x + 1, y + h, 0xFF140507);
+        ctx.fill(x, y, x + w, y + 1, 0xFF140507);
 
         float ratio = Math.max(0.0f, Math.min(1.0f, clientEgo / 100.0f));
         int fillH = Math.round(h * ratio);
-        int fillColor = clientActive ? 0xFFFF2A2A : 0xFFB81414;
-        ctx.fill(x, y + (h - fillH), x + w, y + h, fillColor);
+        if (fillH > 0) {
+            int fillY = y + (h - fillH);
+            int top = clientActive ? 0xFFFF3838 : 0xFFD61C27;
+            int bot = clientActive ? 0xFF8C0D16 : 0xFF6B0B12;
+            ctx.fillGradient(x + 1, fillY, x + w - 1, y + h - 1, top, bot);
+            ctx.fill(x + 1, fillY, x + w - 1, Math.min(y + h - 1, fillY + 2), 0xFFFF9494);
+        }
+
+        // Тонкие деления 25 / 50 / 75%
+        for (int i = 1; i <= 3; i++) {
+            int ty = y + h - (h * i / 4);
+            ctx.fill(x + 2, ty, x + w - 2, ty + 1, 0x33FFFFFF);
+        }
     }
 
     private static void stopEgoMusic(MinecraftClient client) {
